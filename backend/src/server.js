@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+require('dotenv').config();
 
 const CatalogoService = require('./services/catalogoService');
 const PrestamoService = require('./services/prestamoService');
@@ -81,7 +82,7 @@ app.post('/api/prestamos/:prestamoId/devolver', (req, res) => {
 });
 
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`API corriendo en http://localhost:${PORT}`);
 });

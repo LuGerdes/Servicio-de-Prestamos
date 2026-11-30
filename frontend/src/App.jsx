@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
 function App() {
   const [catalogo, setCatalogo] = useState([]);
   const [misPrestamos, setMisPrestamos] = useState([]);
   const [mensaje, setMensaje] = useState('');
 
   const cargarDatos = () => {
-    fetch('http://localhost:3000/api/catalogo')
+    fetch(`${API_URL}/api/catalogo`)
       .then((res) => res.json())
       .then((data) => setCatalogo(data))
       .catch(() => setMensaje('Error al conectar con el backend'));
 
-    fetch('http://localhost:3000/api/prestamos/2')
+    fetch(`${API_URL}/api/prestamos/2`)
       .then((res) => res.json())
       .then((data) => setMisPrestamos(data))
       .catch(() => {});
@@ -23,7 +25,7 @@ function App() {
 
   const pedirPrestamo = async (itemId) => {
     setMensaje('');
-    const res = await fetch('http://localhost:3000/api/prestamos', {
+    const res = await fetch(`${API_URL}/api/prestamos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ usuarioId: 2, itemId }),
@@ -40,7 +42,7 @@ function App() {
 
   const devolverPrestamo = async (prestamoId) => {
     setMensaje('');
-    const res = await fetch(`http://localhost:3000/api/prestamos/${prestamoId}/devolver`, {
+    const res = await fetch(`${API_URL}/api/prestamos/${prestamoId}/devolver`, {
       method: 'POST',
     });
     const data = await res.json();
@@ -56,7 +58,7 @@ function App() {
   return (
     <div style={{ padding: '2rem', fontFamily: 'sans-serif', maxWidth: '800px', margin: '0 auto' }}>
       <h1>Servicio de Préstamos</h1>
-      <p>Usuario activo: <strong> (Cliente)</strong></p>
+      <p>Usuario activo: <strong>Juana (Cliente)</strong></p>
 
       {mensaje && (
         <div style={{ padding: '0.75rem', marginBottom: '1rem', background: '#2d3748', color: '#fff', borderRadius: '6px' }}>
