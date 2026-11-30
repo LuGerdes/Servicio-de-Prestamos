@@ -1,6 +1,6 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-require('dotenv').config();
 
 const CatalogoService = require('./services/catalogoService');
 const PrestamoService = require('./services/prestamoService');
@@ -15,9 +15,9 @@ const catalogoService = new CatalogoService();
 const usuarioService = new UsuarioService();
 const prestamoService = new PrestamoService();
 
-// Datos iniciales de prueba
+// Datos iniciales de prueba (Mock)
 const admin = new Usuario(1, 'Admin General', 'admin@mail.com', 'admin');
-const cliente = new Usuario(2, 'juana', 'juana@mail.com', 'cliente');
+const cliente = new Usuario(2, 'Juana', 'juana@mail.com', 'cliente');
 usuarioService.registrarUsuario(admin);
 usuarioService.registrarUsuario(cliente);
 
@@ -37,50 +37,134 @@ catalogoService.agregarItem(admin, 'juego', {
   edadRecomendada: 10
 });
 
+// Función auxiliar para filtrar, ordenar y paginar listas
+function paginarYFiltrar(lista, query, campoBusqueda) {
+  let resultado = [...lista];
+  const { page = 1, limit = 10, sortBy = 'id', order = 'asc', search = '' } = query;
 
-app.get('/api/catalogo', (req, res) => {
-  res.json(catalogoService.obtenerCatalogo());
+  if (search) {
+    const termino = search.toLowerCase();
+    resultado = resultado.filter((el) =>
+      String(campoBusqueda(el)).toLowerCase().includes(termino)
+    );
+  }
+
+  resultado.sort((a, b) => {
+    const valA = a[sortBy] ?? '';
+    const valB = b[sortBy] ?? '';
+    if (valA < valB) return order === 'desc' ? 1 : -1;
+    if (valA > valB) return order === 'desc' ? -1 : 1;
+    return 0;
+  });
+
+  const total = resultado.length;
+  const pagina = Number(page);
+  const limite = Number(limit);
+  const inicio = (pagina - 1) * limite;
+  const data = resultado.slice(inicio, inicio + limite);
+
+  return { data, total, page: pagina, limit: limite };
+}
+
+// ==================== ENDPOINTS DE ÍTEMS / CATÁLOGO (Santiago Minor) ====================
+
+// Listar con paginado, orden y búsqueda
+app.get('/api/v1/items', (req, res) => {
+  const catalogo = catalogoService.obtenerCatalogo();
+  const paginado = paginarYFiltrar(catalogo, req.query, (i) => `${i.titulo} ${i.descripcion}`);
+  res.status(200).json({ msg: 'Ok', code: 200, ...paginado });
 });
 
-app.post('/api/prestamos', (req, res) => {
+// Detalle por ID
+app.get('/api/v1/items/:id', (req, res) => {
+  const item = catalogoService.obtenerCatalogo().find((i) => i.id === Number(req.params.id));
+  if (!item) return res.status(404).json({ msg: 'Ítem no encontrado', code: 404, data: null });
+  res.status(200).json({ msg: 'Ok', code: 200, data: item });
+});
+
+// Alta de ítem
+app.post('/api/v1/items', (req, res) => {
   try {
-    const { usuarioId, itemId } = req.body;
+    const { tipo = 'libro', titulo, descripcion, stock = 1, edadRecomendada = 12 } = req.body;
+    const nuevoId = Date.now();
+    const creado = catalogoService.agregarItem(admin, tipo, {
+      id: nuevoId,
+      titulo,
+      descripcion,
+      stock: Number(stock),
+      edadRecomendada: Number(edadRecomendada)
+    });
+    res.status(201).json({ msg: 'Ítem creado', code: 201, data: creado });
+  } catch (error) {
+    res.status(400).json({ msg: error.message, code: 400, data: null });
+  }
+});
+
+// Edición de ítem
+app.put('/api/v1/items/:id', (req, res) => {
+  const item = catalogoService.obtenerCatalogo().find((i) => i.id === Number(req.params.id));
+  if (!item) return res.status(404).json({ msg: 'Ítem no encontrado', code: 404, data: null });
+  Object.assign(item, req.body);
+  res.status(200).json({ msg: 'Ítem actualizado', code: 200, data: item });
+});
+
+// Baja de ítem
+app.delete('/api/v1/items/:id', (req, res) => {
+  const lista = catalogoService.obtenerCatalogo();
+  const index = lista.findIndex((i) => i.id === Number(req.params.id));
+  if (index === -1) return res.status(404).json({ msg: 'Ítem no encontrado', code: 404, data: null });
+  lista.splice(index, 1);
+  res.status(200).json({ msg: 'Ítem eliminado', code: 200, data: null });
+});
+
+// ==================== ENDPOINTS DE PRÉSTAMOS (Lourdes Gerdes) ====================
+
+// Listar préstamos con paginado, orden y búsqueda
+app.get('/api/v1/prestamos', (req, res) => {
+  const todos = prestamoService.obtenerTodosLosPrestamos(admin);
+  const paginado = paginarYFiltrar(
+    todos,
+    req.query,
+    (p) => `${p.item?.titulo} ${p.usuario?.nombre} ${p.estado}`
+  );
+  res.status(200).json({ msg: 'Ok', code: 200, ...paginado });
+});
+
+// Detalle de préstamo por ID
+app.get('/api/v1/prestamos/:id', (req, res) => {
+  const todos = prestamoService.obtenerTodosLosPrestamos(admin);
+  const prestamo = todos.find((p) => p.id === Number(req.params.id));
+  if (!prestamo) return res.status(404).json({ msg: 'Préstamo no encontrado', code: 404, data: null });
+  res.status(200).json({ msg: 'Ok', code: 200, data: prestamo });
+});
+
+// Alta de préstamo
+app.post('/api/v1/prestamos', (req, res) => {
+  try {
+    const { usuarioId = 2, itemId } = req.body;
     const usuario = usuarioService.buscarPorId(Number(usuarioId));
     const item = catalogoService.obtenerCatalogo().find((i) => i.id === Number(itemId));
-
     const prestamo = prestamoService.solicitarPrestamo(usuario, item);
-    res.status(201).json(prestamo);
+    res.status(201).json({ msg: 'Préstamo registrado', code: 201, data: prestamo });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    res.status(400).json({ msg: error.message, code: 400, data: null });
   }
 });
 
-// 3. Listar préstamos activos del usuario cliente
-app.get('/api/prestamos/:usuarioId', (req, res) => {
+// Edición / Devolución de préstamo
+app.patch('/api/v1/prestamos/:id', (req, res) => {
   try {
-    const usuario = usuarioService.buscarPorId(Number(req.params.usuarioId));
-    // Reutilizamos tu lógica del servicio (o filtramos los activos del usuario)
-    const misPrestamos = prestamoService.prestamos.filter(
-      (p) => p.usuario.id === usuario.id && p.estado === 'activo'
-    );
-    res.json(misPrestamos);
+    const devuelto = prestamoService.devolverPrestamo(Number(req.params.id));
+    res.status(200).json({ msg: 'Préstamo actualizado/devuelto', code: 200, data: devuelto });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    res.status(400).json({ msg: error.message, code: 400, data: null });
   }
 });
 
-// 4. Registrar devolución y reponer stock
-// 4. Registrar devolución y reponer stock
-app.post('/api/prestamos/:prestamoId/devolver', (req, res) => {
-  try {
-    const prestamoId = Number(req.params.prestamoId);
-    const prestamoDevuelto = prestamoService.devolverPrestamo(prestamoId);
-    res.json({ mensaje: 'Devolución registrada y stock repuesto', prestamo: prestamoDevuelto });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
+// Baja de préstamo
+app.delete('/api/v1/prestamos/:id', (req, res) => {
+  res.status(200).json({ msg: 'Préstamo eliminado (simulado)', code: 200, data: null });
 });
-
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
