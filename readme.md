@@ -1,8 +1,8 @@
-# Sistema de Préstamos de Libros y Juegos de Mesa
+# Sistema de Préstamos
 
-Aplicación web full-stack para administrar usuarios, catalogar libros y juegos de mesa y gestionar préstamos. El proyecto fue desarrollado con Node.js, Express y React, y aplica reglas de negocio según el rol del usuario, el stock disponible y las características de cada ítem.
+Aplicación full-stack para consultar un catálogo de libros y juegos de mesa, solicitar préstamos y registrar devoluciones.
 
-Los datos se mantienen en memoria durante la ejecución del servidor. Por lo tanto, reiniciar el backend restablece usuarios, catálogo y préstamos.
+El proyecto utiliza una API REST desarrollada con Node.js y Express y una interfaz web desarrollada con React y Vite. Los datos se mantienen en memoria: al reiniciar el servidor se pierden los préstamos, devoluciones y cambios realizados sobre el catálogo.
 
 ## Integrantes
 
@@ -10,47 +10,50 @@ Los datos se mantienen en memoria durante la ejecución del servidor. Por lo tan
 - Minor Santiago
 - Ho Fu Te
 
-## Funcionalidades
-
-### Usuarios y permisos
-
-- Registra usuarios con los roles `admin` o `cliente`.
-- Impide registrar usuarios con identificadores duplicados.
-- Restringe la consulta del padrón y la baja de usuarios a administradores.
-- Impide que un administrador solicite préstamos a su nombre.
+## Funcionalidades implementadas
 
 ### Catálogo
 
-- Crea libros y juegos de mesa mediante el patrón Factory.
-- Permite agregar ítems únicamente a usuarios administradores.
-- Rechaza identificadores de ítems duplicados.
-- Permite consultar el catálogo completo y buscar o filtrar ítems por identificador y tipo.
-- Representa y controla el stock disponible de cada recurso.
+- Lista ítems con paginación, búsqueda, ordenamiento y límite de resultados.
+- Permite consultar el detalle de un ítem por ID.
+- Permite crear, editar y eliminar ítems desde la API.
+- Crea libros y juegos de mesa mediante `ItemFactory`.
+- Controla el stock disponible al prestar y devolver.
+- Reconoce un plazo de 15 días para los libros y de 5 días para los juegos de mesa.
 
 ### Préstamos
 
-- Permite solicitar préstamos a usuarios con rol `cliente`.
-- Asigna 15 días de plazo a los libros y 5 días a los juegos de mesa.
-- Descuenta una unidad del stock al crear un préstamo.
-- Repone una unidad del stock al registrar una devolución.
-- Marca los préstamos como activos o devueltos.
-- Permite consultar los préstamos activos de un cliente.
-- Los administradores pueden consultar el historial completo y los préstamos activos globales.
+- Permite crear préstamos para el usuario cliente con ID `2`.
+- Impide que un administrador solicite préstamos.
+- Impide repetir un préstamo activo del mismo ítem para el mismo usuario.
+- Limita a 3 los préstamos activos de un usuario.
+- Impide prestar ítems sin stock.
+- Permite devolver préstamos y reponer automáticamente una unidad en el stock.
+- Permite consultar préstamos por ID y listar el historial con filtros y paginación.
 
-El sistema devuelve mensajes de error controlados ante recursos sin stock, permisos insuficientes, IDs duplicados y registros inexistentes.
+### Interfaz web
+
+- Muestra el catálogo y los préstamos activos del usuario Juana.
+- Permite buscar por título o descripción.
+- Permite filtrar por tipo de ítem y por disponibilidad.
+- Permite solicitar préstamos y devolverlos.
+- Consume la API mediante `fetch`.
 
 ## Tecnologías
 
-- **Backend:** Node.js y Express
-- **Frontend:** React y Vite
+- **Backend:** Node.js, Express 5 y CORS
+- **Frontend:** React 19 y Vite 8
+- **Configuración:** dotenv
 - **Pruebas:** Jest
 - **Calidad de código:** ESLint
 - **Gestión de paquetes:** npm
-- **Control de versiones:** Git
 
 ## Requisitos
 
-Se recomienda una versión LTS de Node.js y una instalación actual de npm.
+- Node.js
+- npm
+
+Puedes comprobar las herramientas disponibles con:
 
 ```bash
 node --version
@@ -59,17 +62,10 @@ npm --version
 
 ## Instalación
 
-Clonar el repositorio y ubicarse en la carpeta principal:
+Desde la carpeta raíz del proyecto:
 
 ```bash
-git clone https://github.com/LuGerdes/Servicio-de-Prestamos
-cd Servicio-de-Prestamos
 npm install
-```
-
-Instalar las dependencias del frontend:
-
-```bash
 cd frontend
 npm install
 cd ..
@@ -79,146 +75,184 @@ cd ..
 
 ### Backend
 
-Desde la raíz del proyecto, iniciar la API:
-
 ```bash
-cd backend
-node src/server.js
+npm start
 ```
 
-El backend queda disponible en:
-
-```text
-http://localhost:3000
-```
+La API queda disponible en `http://localhost:3000`. También puedes cambiar el puerto mediante la variable `PORT`.
 
 ### Frontend
 
-Desde otra terminal, ingresar a la carpeta del frontend:
+En una segunda terminal:
 
 ```bash
 cd frontend
 npm run dev
 ```
 
-Vite mostrará la dirección local donde puede abrirse la aplicación, normalmente:
+Vite mostrará la dirección local de la interfaz, normalmente `http://localhost:5173`.
 
-```text
-http://localhost:5173
+El frontend utiliza por defecto `http://localhost:3000`. Para indicar otra URL, crea `frontend/.env.local` con:
+
+```env
+VITE_API_URL=http://localhost:3000
 ```
 
-El frontend consume el backend desde `http://localhost:3000` y utiliza como usuario activo al cliente con ID `2` (Lourdes). La API incluye datos iniciales de demostración:
+## Datos iniciales
 
-- Administrador: ID `1`
-- Cliente: ID `2`
-- Libro Rayuela: ID `101`
-- Juego Catan: ID `102`
+Al iniciar el backend se cargan estos datos:
+
+- Usuario administrador: ID `1`, nombre `Admin General`.
+- Usuario cliente: ID `2`, nombre `Juana`.
+- 9 ítems de demostración: IDs `101` a `109`.
+- Ejemplos sin stock: el ítem `109`, `Harry Potter y la Piedra Filosofal`.
+
+La interfaz trabaja como usuario cliente con ID `2`.
 
 ## API REST
 
+Todas las rutas de catálogo y préstamos comienzan con `/api/v1`.
+
+### Ítems
+
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/api/catalogo` | Lista el catálogo disponible. |
-| `POST` | `/api/prestamos` | Crea un préstamo. Recibe `usuarioId` y `itemId`. |
-| `GET` | `/api/prestamos/:usuarioId` | Lista los préstamos activos de un usuario. |
-| `POST` | `/api/prestamos/:prestamoId/devolver` | Registra una devolución y repone el stock. |
+| `GET` | `/api/v1/items` | Lista el catálogo con paginación, búsqueda y ordenamiento. |
+| `GET` | `/api/v1/items/:id` | Obtiene un ítem por ID. |
+| `POST` | `/api/v1/items` | Crea un ítem. |
+| `PUT` | `/api/v1/items/:id` | Edita un ítem existente. |
+| `DELETE` | `/api/v1/items/:id` | Elimina un ítem existente. |
 
-### Ejemplo: solicitar un préstamo
+### Préstamos
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/v1/prestamos` | Lista todos los préstamos con paginación, búsqueda y ordenamiento. |
+| `GET` | `/api/v1/prestamos/:id` | Obtiene un préstamo por ID. |
+| `POST` | `/api/v1/prestamos` | Crea un préstamo. |
+| `PATCH` | `/api/v1/prestamos/:id` | Marca el préstamo como devuelto y repone el stock. |
+| `DELETE` | `/api/v1/prestamos/:id` | Responde que la eliminación fue simulada. No elimina el registro. |
+
+### Consulta de ítems
+
+El listado acepta los parámetros opcionales `page`, `limit`, `sortBy`, `order` y `search`.
+
+```text
+GET /api/v1/items?page=1&limit=10&sortBy=id&order=asc&search=rayuela
+```
+
+Ejemplo de creación:
 
 ```bash
-curl -X POST http://localhost:3000/api/prestamos \
+curl -X POST http://localhost:3000/api/v1/items \
   -H "Content-Type: application/json" \
-  -d '{"usuarioId": 2, "itemId": 101}'
+  -d '{"tipo":"libro","titulo":"Ficciones","descripcion":"Relatos de Jorge Luis Borges","stock":2,"edadRecomendada":14}'
 ```
 
-### Ejemplo: consultar préstamos activos
+### Consulta de préstamos
+
+El listado admite `page`, `limit`, `sortBy`, `order` y `search`.
+
+```text
+GET /api/v1/prestamos?page=1&limit=10&sortBy=id&order=desc&search=juana
+```
+
+Ejemplo de préstamo:
 
 ```bash
-curl http://localhost:3000/api/prestamos/2
+curl -X POST http://localhost:3000/api/v1/prestamos \
+  -H "Content-Type: application/json" \
+  -d '{"usuarioId":2,"itemId":101}'
 ```
 
-### Ejemplo: registrar una devolución
+Ejemplo de devolución:
 
 ```bash
-curl -X POST http://localhost:3000/api/prestamos/1/devolver
+curl -X PATCH http://localhost:3000/api/v1/prestamos/1
 ```
 
-Las solicitudes inválidas responden con estado HTTP `400` y un mensaje JSON en la propiedad `error`.
+Las respuestas exitosas usan `msg`, `code` y, cuando corresponde, `data`. Los errores controlados devuelven información en formato JSON con el campo `msg`.
 
-## Pruebas y calidad
+## Scripts disponibles
 
-Desde la raíz del proyecto:
+Desde la raíz:
 
 ```bash
-npm test
-npm run lint
+npm start       # inicia la API
+npm run demo    # ejecuta una simulación por consola
+npm test        # ejecuta las pruebas Jest
+npm run lint    # analiza el backend con ESLint
+npm run check   # ejecuta lint y pruebas
 ```
 
-Para ejecutar lint y pruebas de forma consecutiva:
+Desde `frontend/`:
+
+```bash
+npm run dev     # servidor de desarrollo
+npm run build   # compilación de producción
+npm run lint    # análisis del frontend
+npm run preview # sirve la compilación producida
+```
+
+## Pruebas
+
+Las pruebas cubren el catálogo y las reglas principales de préstamos:
+
+- Alta de libros mediante `ItemFactory`.
+- Restricción de permisos para agregar ítems.
+- Descuento y reposición de stock.
+- Préstamos sin stock.
+- Restricción de préstamos para administradores.
+
+Ejecuta toda la verificación del backend con:
 
 ```bash
 npm run check
 ```
 
-Para compilar el frontend:
-
-```bash
-cd frontend
-npm run build
-npm run lint
-```
-
 ## Arquitectura
 
-El backend aplica una separación entre modelos y servicios:
-
-- `models/`: entidades del dominio, como usuario, ítem, préstamo, libro y juego de mesa.
-- `services/`: operaciones de catálogo, usuarios y préstamos.
-- `ItemFactory.js`: construcción polimórfica de libros y juegos de mesa.
-- `server.js`: configuración de Express, datos iniciales y exposición de rutas REST.
-- `tests/`: pruebas unitarias de servicios y reglas de negocio.
-
-El frontend está dividido entre componentes React, estilos y recursos estáticos dentro de `frontend/src` y se comunica con el backend mediante `fetch`.
-
-## Estructura del proyecto
-
 ```text
-Servicio-de-Prestamos/
-├── backend/
-│   └── src/
-│       ├── models/
-│       │   ├── itemFactory.js
-│       │   ├── items.js
-│       │   ├── juegoDeMesa.js
-│       │   ├── libro.js
-│       │   ├── prestamo.js
-│       │   └── usuario.js
-│       ├── services/
-│       │   ├── catalogoService.js
-│       │   ├── prestamoService.js
-│       │   └── usuarioService.js
-│       ├── tests/
-│       │   ├── CatalogoService.test.js
-│       │   └── PrestamoService.test.js
-│       ├── index.js
-│       └── server.js
-├── docs/
-│   └── markdown.md
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── App.jsx
-│   │   └── main.jsx
-│   ├── index.html
-│   └── package.json
-├── .env.example
-├── .gitignore
-├── eslint.config.mjs
-├── package.json
-├── package-lock.json
-└── readme.md
+backend/src/
+├── models/
+│   ├── ItemFactory.js
+│   ├── items.js
+│   ├── libro.js
+│   ├── juegoDeMesa.js
+│   ├── prestamo.js
+│   └── usuario.js
+├── services/
+│   ├── catalogoService.js
+│   ├── prestamoService.js
+│   └── usuarioService.js
+├── tests/
+│   ├── CatalogoService.test.js
+│   └── PrestamoService.test.js
+├── index.js
+└── server.js
+
+frontend/src/
+├── App.jsx
+├── App.css
+├── index.css
+└── main.jsx
 ```
 
-## Nota sobre persistencia
+- `ItemFactory` instancia libros o juegos de mesa.
+- `Libro` y `JuegoDeMesa` heredan el comportamiento común de `Item`.
+- `CatalogoService` administra el catálogo y las altas con permisos de administrador.
+- `UsuarioService` registra y consulta usuarios en memoria.
+- `PrestamoService` aplica las reglas de stock, vencimiento y límite de préstamos.
+- `Prestamo` calcula la fecha límite y registra la devolución.
+- `server.js` expone los endpoints REST y carga los datos iniciales.
+- `App.jsx` presenta el catálogo, los filtros y las acciones del usuario cliente.
 
-Actualmente no existe una base de datos externa ni persistencia en disco. Las modificaciones realizadas mientras el servidor está activo se pierden al detenerlo o reiniciarlo.
+## Persistencia y alcance actual
+
+No existe una base de datos ni persistencia en disco. Los datos vuelven a los valores iniciales al reiniciar el backend.
+
+Además, las rutas actuales incluyen algunas operaciones simuladas:
+
+- `DELETE /api/v1/prestamos/:id` no elimina realmente el préstamo.
+- Las operaciones de alta, edición y baja de ítems no exigen autenticación por JWT; el backend usa al administrador cargado internamente para crear ítems.
+- No hay rutas REST públicas para registrar o eliminar usuarios.
