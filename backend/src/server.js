@@ -37,6 +37,63 @@ catalogoService.agregarItem(admin, 'juego', {
   edadRecomendada: 10
 });
 
+catalogoService.agregarItem(admin, 'libro', {
+  id: 103,
+  titulo: 'El Principito',
+  descripcion: 'Novela de Antoine de Saint-Exupéry',
+  stock: 5,
+  edadRecomendada: 8
+});
+
+catalogoService.agregarItem(admin, 'juego', {
+  id: 104,
+  titulo: 'Ajedrez',
+  descripcion: 'Juego de tablero de estrategia',
+  stock: 4,
+  edadRecomendada: 6
+});
+
+catalogoService.agregarItem(admin, 'libro', {
+  id: 105,
+  titulo: '1984',
+  descripcion: 'Novela de George Orwell',
+  stock: 2,
+  edadRecomendada: 14
+});
+
+catalogoService.agregarItem(admin, 'juego', {
+  id: 106,
+  titulo: 'Monopoly',
+  descripcion: 'Juego de mesa de estrategia y finanzas',
+  stock: 3,
+  edadRecomendada: 8
+});
+
+catalogoService.agregarItem(admin, 'libro', {
+  id: 107,
+  titulo: 'Cien Años de Soledad',
+  descripcion: 'Novela de Gabriel García Márquez',
+  stock: 4,
+  edadRecomendada: 16
+});
+
+catalogoService.agregarItem(admin, 'juego', {
+  id: 108,
+  titulo: 'Scrabble',
+  descripcion: 'Juego de palabras y vocabulario (version en español)',
+  stock: 2,
+  edadRecomendada: 10
+});
+
+catalogoService.agregarItem(admin, 'libro', {
+  id: 109,
+  titulo: 'Harry Potter y la Piedra Filosofal',
+  descripcion: 'Novela de J.K. Rowling',
+  stock: 6,
+  edadRecomendada: 10
+});
+
+
 // Función auxiliar para filtrar, ordenar y paginar listas
 function paginarYFiltrar(lista, query, campoBusqueda) {
   let resultado = [...lista];
@@ -66,7 +123,6 @@ function paginarYFiltrar(lista, query, campoBusqueda) {
   return { data, total, page: pagina, limit: limite };
 }
 
-// ==================== ENDPOINTS DE ÍTEMS / CATÁLOGO (Santiago Minor) ====================
 
 // Listar con paginado, orden y búsqueda
 app.get('/api/v1/items', (req, res) => {
@@ -117,13 +173,12 @@ app.delete('/api/v1/items/:id', (req, res) => {
   res.status(200).json({ msg: 'Ítem eliminado', code: 200, data: null });
 });
 
-// ==================== ENDPOINTS DE PRÉSTAMOS (Lourdes Gerdes) ====================
 
 // Listar préstamos con paginado, orden y búsqueda
 app.get('/api/v1/prestamos', (req, res) => {
-  const todos = prestamoService.obtenerTodosLosPrestamos(admin);
+  const prestamos = prestamoService.consultarPrestamos(admin);
   const paginado = paginarYFiltrar(
-    todos,
+    prestamos,
     req.query,
     (p) => `${p.item?.titulo} ${p.usuario?.nombre} ${p.estado}`
   );

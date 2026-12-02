@@ -3,374 +3,172 @@ import { useEffect, useState } from 'react';
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 function App() {
-  const [vista, setVista] = useState('login'); // login | registro | recuperar | home | items | prestamos | perfil
-  const [usuario, setUsuario] = useState({ id: 2, nombre: 'Juana', email: 'juana@mail.com', rol: 'cliente' });
+  const [catalogo, setCatalogo] = useState([]);
+  const [misPrestamos, setMisPrestamos] = useState([]);
   const [mensaje, setMensaje] = useState('');
 
-  // Estados para Ítems (Santiago Minor)
-  const [items, setItems] = useState([]);
-  const [totalItems, setTotalItems] = useState(0);
-  const [busquedaItems, setBusquedaItems] = useState('');
-  const [paginaItems, setPaginaItems] = useState(1);
-  const [limiteItems, setLimiteItems] = useState(5);
-  const [itemSeleccionado, setItemSeleccionado] = useState(null);
+  // Estados para filtros
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroTipo, setFiltroTipo] = useState('todos'); // 'todos' | 'libro' | 'juego'
+  const [soloDisponibles, setSoloDisponibles] = useState(false);
 
-  // Estados para Préstamos (Lourdes Gerdes)
-  const [prestamos, setPrestamos] = useState([]);
-  const [totalPrestamos, setTotalPrestamos] = useState(0);
-  const [busquedaPrestamos, setBusquedaPrestamos] = useState('');
-  const [paginaPrestamos, setPaginaPrestamos] = useState(1);
-  const [limitePrestamos, setLimitePrestamos] = useState(5);
-  const [prestamoSeleccionado, setPrestamoSeleccionado] = useState(null);
-
-  const cargarItems = () => {
-    fetch(`${API_URL}/api/v1/items?page=${paginaItems}&limit=${limiteItems}&search=${busquedaItems}`)
-      .then((res) => res.json())
+  const cargarDatos = () => {
+    fetch(`${API_URL}/api/v1/items?limit=50`)
       .then((res) => {
-        setItems(res.data || []);
-        setTotalItems(res.total || 0);
+        if (!res.ok) throw new Error('Error HTTP');
+        return res.json();
       })
-      .catch(() => setMensaje('Error al conectar con el backend'));
-  };
+      .then((res) => setCatalogo(res.data || res))
+      .catch(() => setMensaje('Error al conectar con el backend (verificá que esté encendido en el puerto 3000)'));
 
-  const cargarPrestamos = () => {
-    fetch(`${API_URL}/api/v1/prestamos?page=${paginaPrestamos}&limit=${limitePrestamos}&search=${busquedaPrestamos}`)
+    fetch(`${API_URL}/api/v1/prestamos?limit=50`)
       .then((res) => res.json())
       .then((res) => {
-        setPrestamos(res.data || []);
-        setTotalPrestamos(res.total || 0);
+        const lista = res.data || res || [];
+        setMisPrestamos(lista.filter((p) => p.usuario?.id === 2 && p.estado === 'activo'));
       })
       .catch(() => {});
   };
 
   useEffect(() => {
-    if (vista !== 'login' && vista !== 'registro' && vista !== 'recuperar') {
-      cargarItems();
-      cargarPrestamos();
-    }
-  }, [vista, paginaItems, limiteItems, busquedaItems, paginaPrestamos, limitePrestamos, busquedaPrestamos]);
+    cargarDatos();
+  }, []);
 
-  const exportarReporte = (nombreArchivo, filas) => {
-    const contenido = filas.map((f) => JSON.stringify(f)).join('\n');
-    const blob = new Blob([contenido], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = nombreArchivo;
-    link.click();
-    setMensaje(`Reporte ${nombreArchivo} descargado.`);
+  const pedirPrestamo = async (itemId) => {
+    setMensaje('');
+    const res = await fetch(`${API_URL}/api/v1/prestamos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ usuarioId: 2, itemId }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      setMensaje(`Error: ${data.msg || data.error}`);
+    } else {
+      setMensaje('¡Préstamo registrado con éxito!');
+      cargarDatos();
+    }
   };
 
-  // --- VISTAS DE AUTENTICACIÓN SIMULADAS ---
-  if (vista === 'login' || vista === 'registro' || vista === 'recuperar') {
-    return (
-      <div style={{ maxWidth: '400px', margin: '4rem auto', padding: '2rem', border: '1px solid #444', borderRadius: '8px', fontFamily: 'sans-serif' }}>
-        <h2>Servicio de Préstamos</h2>
-        <p style={{ color: '#aaa' }}>
-          {vista === 'login' && 'Iniciar Sesión (Simulado)'}
-          {vista === 'registro' && 'Registro de Nuevo Socio'}
-          {vista === 'recuperar' && 'Recuperar Contraseña'}
-        </p>
+  const devolverPrestamo = async (prestamoId) => {
+    setMensaje('');
+    const res = await fetch(`${API_URL}/api/v1/prestamos/${prestamoId}`, {
+      method: 'PATCH',
+    });
+    const data = await res.json();
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setMensaje('Sesión iniciada correctamente.');
-            setVista('home');
-          }}
-          style={{ display: 'grid', gap: '0.75rem' }}
-        >
-          {vista === 'registro' && <input placeholder="Nombre completo" required style={{ padding: '0.5rem' }} />}
-          <input type="email" defaultValue="juana@mail.com" placeholder="Correo electrónico" required style={{ padding: '0.5rem' }} />
-          {vista !== 'recuperar' && <input type="password" defaultValue="123456" placeholder="Contraseña" required style={{ padding: '0.5rem' }} />}
-          <button type="submit" style={{ padding: '0.6rem', cursor: 'pointer' }}>
-            {vista === 'login' ? 'Ingresar' : vista === 'registro' ? 'Crear cuenta' : 'Enviar enlace de recuperación'}
-          </button>
-        </form>
+    if (!res.ok) {
+      setMensaje(`Error: ${data.msg || data.error}`);
+    } else {
+      setMensaje('¡Ítem devuelto y stock repuesto!');
+      cargarDatos();
+    }
+  };
 
-        <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
-          <button onClick={() => setVista('login')}>Login</button>
-          <button onClick={() => setVista('registro')}>Registrarse</button>
-          <button onClick={() => setVista('recuperar')}>Olvidé mi clave</button>
-        </div>
-      </div>
-    );
-  }
+  const catalogoFiltrado = catalogo.filter((item) => {
+    const coincideTexto =
+      item.titulo.toLowerCase().includes(busqueda.toLowerCase()) ||
+      item.descripcion.toLowerCase().includes(busqueda.toLowerCase());
+
+    const esLibro = item.diasPrestamo === 15 || item.tipo === 'libro';
+    const coincideTipo =
+      filtroTipo === 'todos' ||
+      (filtroTipo === 'libro' && esLibro) ||
+      (filtroTipo === 'juego' && !esLibro);
+
+    const coincideStock = !soloDisponibles || item.stock > 0;
+
+    return coincideTexto && coincideTipo && coincideStock;
+  });
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', fontFamily: 'sans-serif' }}>
-      {/* HEADER Y MENÚ */}
-      <header style={{ background: '#1a202c', color: '#fff', padding: '1rem 2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <strong>Sistema de Préstamos</strong>
-        <nav style={{ display: 'flex', gap: '0.75rem' }}>
-          <button onClick={() => { setVista('home'); setItemSeleccionado(null); setPrestamoSeleccionado(null); }}>Home</button>
-          <button onClick={() => { setVista('items'); setItemSeleccionado(null); }}>Ítems (Santiago)</button>
-          <button onClick={() => { setVista('prestamos'); setPrestamoSeleccionado(null); }}>Préstamos (Lourdes)</button>
-          <button onClick={() => setVista('perfil')}>Mi Perfil</button>
-          <button onClick={() => setVista('login')}>Salir</button>
-        </nav>
-      </header>
+    <div style={{ padding: '2rem', fontFamily: 'sans-serif', maxWidth: '850px', margin: '0 auto' }}>
+      <h1>Servicio de Préstamos</h1>
+      <p>Usuario activo: <strong>Juana (Cliente)</strong></p>
 
-      {/* CONTENIDO PRINCIPAL */}
-      <main style={{ flex: 1, maxWidth: '960px', width: '100%', margin: '0 auto', padding: '2rem' }}>
-        {mensaje && (
-          <div style={{ padding: '0.75rem', marginBottom: '1rem', background: '#2d3748', color: '#fff', borderRadius: '6px' }}>
-            {mensaje}
-          </div>
-        )}
+      {mensaje && (
+        <div style={{ padding: '0.75rem', marginBottom: '1rem', background: '#2d3748', color: '#fff', borderRadius: '6px' }}>
+          {mensaje}
+        </div>
+      )}
 
-        {/* HOME / DASHBOARD */}
-        {vista === 'home' && (
-          <div>
-            <h1>Panel Principal (Dashboard)</h1>
-            <p>Bienvenido/a, <strong>{usuario.nombre}</strong> ({usuario.rol})</p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginTop: '1.5rem' }}>
-              <div style={{ border: '1px solid #555', padding: '1rem', borderRadius: '8px' }}>
-                <h3>Ítems en Catálogo</h3>
-                <p style={{ fontSize: '1.8rem', margin: 0 }}>{totalItems}</p>
+      <h2>Mis Préstamos Activos ({misPrestamos.length}/3)</h2>
+      {misPrestamos.length === 0 ? (
+        <p style={{ color: '#888' }}>No tenés préstamos activos en este momento.</p>
+      ) : (
+        <div style={{ display: 'grid', gap: '0.75rem', marginBottom: '2rem' }}>
+          {misPrestamos.map((p) => (
+            <div key={p.id} style={{ border: '1px solid #4a5568', padding: '1rem', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <strong>{p.item?.titulo}</strong>
+                <div style={{ fontSize: '0.9rem', color: '#aaa' }}>
+                  Vence: {new Date(p.fechaLimite).toLocaleDateString()}
+                </div>
               </div>
-              <div style={{ border: '1px solid #555', padding: '1rem', borderRadius: '8px' }}>
-                <h3>Préstamos Registrados</h3>
-                <p style={{ fontSize: '1.8rem', margin: 0 }}>{totalPrestamos}</p>
+              <button onClick={() => devolverPrestamo(p.id)}>
+                Devolver
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <h2>Catálogo Disponible ({catalogoFiltrado.length})</h2>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.25rem', alignItems: 'center' }}>
+        <input
+          type="text"
+          placeholder="Buscar por título o descripción..."
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          style={{ padding: '0.5rem', borderRadius: '6px', border: '1px solid #ccc', flex: '1', minWidth: '200px' }}
+        />
+
+        <select
+          value={filtroTipo}
+          onChange={(e) => setFiltroTipo(e.target.value)}
+          style={{ padding: '0.5rem', borderRadius: '6px', border: '1px solid #ccc' }}
+        >
+          <option value="todos">Todos los tipos</option>
+          <option value="libro">Libros (15 días)</option>
+          <option value="juego">Juegos de Mesa (5 días)</option>
+        </select>
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={soloDisponibles}
+            onChange={(e) => setSoloDisponibles(e.target.checked)}
+          />
+          Solo con stock
+        </label>
+      </div>
+
+      {catalogoFiltrado.length === 0 ? (
+        <p style={{ color: '#888' }}>No se encontraron ítems con esos filtros.</p>
+      ) : (
+        <div style={{ display: 'grid', gap: '1rem' }}>
+          {catalogoFiltrado.map((item) => (
+            <div key={item.id} style={{ border: '1px solid #ccc', padding: '1rem', borderRadius: '8px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3 style={{ margin: 0 }}>{item.titulo}</h3>
+                <span style={{ fontSize: '0.85rem', padding: '0.2rem 0.6rem', borderRadius: '12px', background: '#e2e8f0', color: '#1a202c' }}>
+                  {item.diasPrestamo === 15 || item.tipo === 'libro' ? 'Libro · 15 días' : 'Juego de Mesa · 5 días'}
+                </span>
               </div>
-              <div style={{ border: '1px solid #555', padding: '1rem', borderRadius: '8px' }}>
-                <h3>Accesos Rápidos</h3>
-                <button onClick={() => setVista('items')}>Ver Catálogo</button>{' '}
-                <button onClick={() => setVista('prestamos')}>Ver Préstamos</button>
-              </div>
+              <p>{item.descripcion}</p>
+              <p>
+                Stock disponible: <strong>{item.stock}</strong>
+                {item.edadRecomendada ? ` | Edad recomendada: +${item.edadRecomendada} años` : ''}
+              </p>
+              <button onClick={() => pedirPrestamo(item.id)} disabled={item.stock === 0}>
+                {item.stock > 0 ? 'Solicitar Préstamo' : 'Sin Stock'}
+              </button>
             </div>
-          </div>
-        )}
-
-        {/* PERFIL */}
-        {vista === 'perfil' && (
-          <div>
-            <h1>Perfil de Usuario</h1>
-            <p><strong>Nombre:</strong> {usuario.nombre}</p>
-            <p><strong>Email:</strong> {usuario.email}</p>
-            <p><strong>Rol activo:</strong> {usuario.rol}</p>
-            <button onClick={() => setUsuario({ ...usuario, rol: usuario.rol === 'cliente' ? 'admin' : 'cliente' })}>
-              Cambiar Rol Simulado (Cliente / Admin)
-            </button>
-          </div>
-        )}
-
-        {vista === 'items' && !itemSeleccionado && (
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h1>Catálogo de Ítems</h1>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button onClick={() => exportarReporte('reporte_items.xlsx', items)}>Exportar Reporte (.xlsx)</button>
-                <button onClick={() => setItemSeleccionado({ nuevo: true, titulo: '', descripcion: '', stock: 1, tipo: 'libro' })}>
-                  + Nuevo Ítem
-                </button>
-              </div>
-            </div>
-
-            <p>{totalItems} registros encontrados</p>
-            <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
-              <input
-                placeholder="Buscar por título o descripción..."
-                value={busquedaItems}
-                onChange={(e) => { setBusquedaItems(e.target.value); setPaginaItems(1); }}
-                style={{ flex: 1, padding: '0.5rem' }}
-              />
-              <select value={limiteItems} onChange={(e) => setLimiteItems(Number(e.target.value))}>
-                <option value={5}>5 por página</option>
-                <option value={10}>10 por página</option>
-              </select>
-            </div>
-
-            <table border="1" cellPadding="8" style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Título</th>
-                  <th>Descripción</th>
-                  <th>Stock</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((it) => (
-                  <tr key={it.id}>
-                    <td>{it.id}</td>
-                    <td>{it.titulo}</td>
-                    <td>{it.descripcion}</td>
-                    <td>{it.stock}</td>
-                    <td>
-                      <button onClick={() => setItemSeleccionado(it)}>Ver / Editar</button>{' '}
-                      <button
-                        onClick={async () => {
-                          await fetch(`${API_URL}/api/v1/prestamos`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ usuarioId: 2, itemId: it.id })
-                          });
-                          setMensaje(`Préstamo solicitado para "${it.titulo}"`);
-                          cargarItems();
-                          cargarPrestamos();
-                        }}
-                        disabled={it.stock === 0}
-                      >
-                        Pedir Préstamo
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            <div style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem' }}>
-              <button disabled={paginaItems <= 1} onClick={() => setPaginaItems(paginaItems - 1)}>Anterior</button>
-              <span>Página {paginaItems}</span>
-              <button disabled={paginaItems * limiteItems >= totalItems} onClick={() => setPaginaItems(paginaItems + 1)}>Siguiente</button>
-            </div>
-          </div>
-        )}
-
-        {/* DETALLE / FORMULARIO DE ÍTEM */}
-        {vista === 'items' && itemSeleccionado && (
-          <div>
-            <button onClick={() => setItemSeleccionado(null)}>← Volver al listado</button>
-            <h2>{itemSeleccionado.nuevo ? 'Nuevo Ítem' : `Detalle del Ítem #${itemSeleccionado.id}`}</h2>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const metodo = itemSeleccionado.nuevo ? 'POST' : 'PUT';
-                const url = itemSeleccionado.nuevo ? `${API_URL}/api/v1/items` : `${API_URL}/api/v1/items/${itemSeleccionado.id}`;
-                await fetch(url, {
-                  method: metodo,
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(itemSeleccionado)
-                });
-                setMensaje('Ítem guardado correctamente.');
-                setItemSeleccionado(null);
-                cargarItems();
-              }}
-              style={{ display: 'grid', gap: '0.75rem', maxWidth: '450px' }}
-            >
-              <label>Título:
-                <input value={itemSeleccionado.titulo} onChange={(e) => setItemSeleccionado({ ...itemSeleccionado, titulo: e.target.value })} required style={{ width: '100%', padding: '0.4rem' }} />
-              </label>
-              <label>Descripción:
-                <input value={itemSeleccionado.descripcion} onChange={(e) => setItemSeleccionado({ ...itemSeleccionado, descripcion: e.target.value })} required style={{ width: '100%', padding: '0.4rem' }} />
-              </label>
-              <label>Stock:
-                <input type="number" value={itemSeleccionado.stock} onChange={(e) => setItemSeleccionado({ ...itemSeleccionado, stock: Number(e.target.value) })} required style={{ width: '100%', padding: '0.4rem' }} />
-              </label>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button type="submit">Guardar</button>
-                {!itemSeleccionado.nuevo && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await fetch(`${API_URL}/api/v1/items/${itemSeleccionado.id}`, { method: 'DELETE' });
-                      setMensaje('Ítem eliminado.');
-                      setItemSeleccionado(null);
-                      cargarItems();
-                    }}
-                  >
-                    Eliminar
-                  </button>
-                )}
-              </div>
-            </form>
-          </div>
-        )}
-
-        {vista === 'prestamos' && !prestamoSeleccionado && (
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h1>Gestión de Préstamos</h1>
-              <button onClick={() => exportarReporte('reporte_prestamos.pdf', prestamos)}>Exportar Reporte (.pdf)</button>
-            </div>
-
-            <p>{totalPrestamos} préstamos encontrados</p>
-            <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
-              <input
-                placeholder="Buscar por ítem, usuario o estado..."
-                value={busquedaPrestamos}
-                onChange={(e) => { setBusquedaPrestamos(e.target.value); setPaginaPrestamos(1); }}
-                style={{ flex: 1, padding: '0.5rem' }}
-              />
-              <select value={limitePrestamos} onChange={(e) => setLimitePrestamos(Number(e.target.value))}>
-                <option value={5}>5 por página</option>
-                <option value={10}>10 por página</option>
-              </select>
-            </div>
-
-            <table border="1" cellPadding="8" style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Ítem</th>
-                  <th>Socio</th>
-                  <th>Estado</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {prestamos.map((p) => (
-                  <tr key={p.id}>
-                    <td>{p.id}</td>
-                    <td>{p.item?.titulo}</td>
-                    <td>{p.usuario?.nombre}</td>
-                    <td>{p.estado}</td>
-                    <td>
-                      <button onClick={() => setPrestamoSeleccionado(p)}>Ver Detalle</button>{' '}
-                      {p.estado === 'activo' && (
-                        <button
-                          onClick={async () => {
-                            await fetch(`${API_URL}/api/v1/prestamos/${p.id}`, { method: 'PATCH' });
-                            setMensaje('Préstamo devuelto.');
-                            cargarPrestamos();
-                            cargarItems();
-                          }}
-                        >
-                          Devolver
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            <div style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem' }}>
-              <button disabled={paginaPrestamos <= 1} onClick={() => setPaginaPrestamos(paginaPrestamos - 1)}>Anterior</button>
-              <span>Página {paginaPrestamos}</span>
-              <button disabled={paginaPrestamos * limitePrestamos >= totalPrestamos} onClick={() => setPaginaPrestamos(paginaPrestamos + 1)}>Siguiente</button>
-            </div>
-          </div>
-        )}
-
-        {/* DETALLE DE PRÉSTAMO */}
-        {vista === 'prestamos' && prestamoSeleccionado && (
-          <div>
-            <button onClick={() => setPrestamoSeleccionado(null)}>← Volver a préstamos</button>
-            <h2>Detalle del Préstamo #{prestamoSeleccionado.id}</h2>
-            <p><strong>Ítem:</strong> {prestamoSeleccionado.item?.titulo}</p>
-            <p><strong>Socio:</strong> {prestamoSeleccionado.usuario?.nombre}</p>
-            <p><strong>Estado:</strong> {prestamoSeleccionado.estado}</p>
-            <p><strong>Fecha Límite:</strong> {new Date(prestamoSeleccionado.fechaLimite).toLocaleDateString()}</p>
-            <button
-              onClick={async () => {
-                await fetch(`${API_URL}/api/v1/prestamos/${prestamoSeleccionado.id}`, { method: 'DELETE' });
-                setMensaje('Registro eliminado.');
-                setPrestamoSeleccionado(null);
-                cargarPrestamos();
-              }}
-            >
-              Eliminar Registro
-            </button>
-          </div>
-        )}
-      </main>
-
-      {/* FOOTER */}
-      <footer style={{ background: '#1a202c', color: '#aaa', textAlign: 'center', padding: '1rem' }}>
-        Servicio de Préstamos · Proyecto Final (Lourdes Gerdes & Santiago Minor)
-      </footer>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
