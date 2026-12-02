@@ -65,7 +65,7 @@ catalogoService.agregarItem(admin, 'juego', {
   id: 106,
   titulo: 'Monopoly',
   descripcion: 'Juego de mesa de estrategia y finanzas',
-  stock: 3,
+  stock: 1,
   edadRecomendada: 8
 });
 
@@ -89,7 +89,7 @@ catalogoService.agregarItem(admin, 'libro', {
   id: 109,
   titulo: 'Harry Potter y la Piedra Filosofal',
   descripcion: 'Novela de J.K. Rowling',
-  stock: 6,
+  stock: 0,
   edadRecomendada: 10
 });
 
