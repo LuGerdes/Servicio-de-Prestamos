@@ -1,6 +1,9 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const bcrypt = require('bcryptjs');
+const createAuthRouter = require('./routes/authRoutes');
+const { authenticateToken, authorizeRoles } = require('./middlewares/authMiddleware');
 
 const CatalogoService = require('./services/catalogoService');
 const PrestamoService = require('./services/prestamoService');
@@ -16,10 +19,29 @@ const usuarioService = new UsuarioService();
 const prestamoService = new PrestamoService();
 
 // Datos iniciales de prueba (Mock)
-const admin = new Usuario(1, 'Admin General', 'admin@mail.com', 'admin');
-const cliente = new Usuario(2, 'Juana', 'juana@mail.com', 'cliente');
+const admin = new Usuario(1, 'Felipe Admin', 'admin@gmail.com', 'admin');
+const cliente = new Usuario(2, 'Juana Cliente', 'juana@gmail.com', 'cliente');
 usuarioService.registrarUsuario(admin);
 usuarioService.registrarUsuario(cliente);
+
+const usuariosMock = [
+  {
+    id: 1,
+    nombre: 'Felipe Admin',
+    email: 'admin@gmail.com',
+    passwordHash: bcrypt.hashSync('admin123', 10),
+    role: 'admin',
+  },
+  {
+    id: 2,
+    nombre: 'Juana Cliente',
+    email: 'juana@gmail.com',
+    passwordHash: bcrypt.hashSync('juana123', 10),
+    role: 'cliente',
+  },
+];
+
+app.use('/api/v1/auth', createAuthRouter(usuariosMock));
 
 catalogoService.agregarItem(admin, 'libro', {
   id: 101,
@@ -122,6 +144,7 @@ function paginarYFiltrar(lista, query, campoBusqueda) {
 
   return { data, total, page: pagina, limit: limite };
 }
+
 
 
 // Listar con paginado, orden y búsqueda
