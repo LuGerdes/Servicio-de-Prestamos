@@ -12,28 +12,35 @@ export default function Home() {
   ];
 
   return (
-    <div>
-      <h1>Bienvenido/a{user ? `, ${user.nombre}` : ''}</h1>
-      <p>Panel general de gestión de libros y juegos de mesa.</p>
+    <div className="home-page">
+      <section className="hero-panel">
+        <div className="hero-copy">
+          <span className="hero-eyebrow">Biblioteca y juegos de mesa</span>
+          <h1>Bienvenido/a{user ? `, ${user.nombre}` : ''}</h1>
+          <p>Panel general de gestión de libros y juegos de mesa.</p>
+        </div>
+      </section>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', margin: '2rem 0' }}>
+      <div className="stats-grid">
         {stats.map((s) => (
-          <div key={s.label} style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '1rem', textAlign: 'center' }}>
-            <h2 style={{ margin: 0, fontSize: '1.8rem' }}>{s.valor}</h2>
-            <span style={{ color: '#64748b' }}>{s.label}</span>
+          <div key={s.label} className="stat-card">
+            <h2 className="stat-value">{s.valor}</h2>
+            <span className="stat-label">{s.label}</span>
           </div>
         ))}
       </div>
 
-      <h3>Accesos Rápidos</h3>
-      <div style={{ display: 'flex', gap: '1rem' }}>
-        <Link to="/catalogo" style={{ padding: '0.8rem 1.2rem', background: '#2563eb', color: '#fff', borderRadius: '6px', textDecoration: 'none' }}>
-          Ir al Catálogo y Préstamos
-        </Link>
-        <Link to="/perfil" style={{ padding: '0.8rem 1.2rem', background: '#475569', color: '#fff', borderRadius: '6px', textDecoration: 'none' }}>
-          Ver Mi Perfil
-        </Link>
-      </div>
+      <section className="quick-access">
+        <h2>Accesos Rápidos</h2>
+        <div className="quick-links">
+          <Link to="/catalogo" className="button-link primary">
+            Ir al Catálogo y Préstamos
+          </Link>
+          <Link to="/perfil" className="button-link secondary">
+            Ver Mi Perfil
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

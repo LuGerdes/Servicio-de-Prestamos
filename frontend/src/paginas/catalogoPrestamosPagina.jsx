@@ -16,7 +16,7 @@ export default function CatalogoPrestamosPage() {
   const [soloDisponibles, setSoloDisponibles] = useState(false);
 
   const cargarDatos = () => {
-    fetch("${API_URL}/api/v1/items?limit=50")
+    fetch(`${API_URL}/api/v1/items?limit=50`)
       .then((res) => {
         if (!res.ok) throw new Error('Error HTTP');
         return res.json();
@@ -24,7 +24,7 @@ export default function CatalogoPrestamosPage() {
       .then((res) => setCatalogo(res.data || res))
       .catch(() => setMensaje('Error al conectar con el backend (verificá que esté encendido en el puerto 3000)'));
 
-    fetch("${API_URL}/api/v1/prestamos?limit=50")
+    fetch(`${API_URL}/api/v1/prestamos?limit=50`)
       .then((res) => res.json())
       .then((res) => {
         const lista = res.data || res || [];
@@ -40,7 +40,7 @@ export default function CatalogoPrestamosPage() {
 
   const pedirPrestamo = async (itemId) => {
     setMensaje('');
-    const res = await fetch("${API_URL}/api/v1/prestamos", {
+    const res = await fetch(`${API_URL}/api/v1/prestamos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ usuarioId: user?.id || 2, itemId }),
@@ -48,7 +48,7 @@ export default function CatalogoPrestamosPage() {
     const data = await res.json();
 
     if (!res.ok) {
-      setMensaje("Error: ${data.msg || data.error}");
+      setMensaje(`Error: ${data.msg || data.error}`);
     } else {
       setMensaje('¡Préstamo registrado con éxito!');
       cargarDatos();
@@ -57,13 +57,13 @@ export default function CatalogoPrestamosPage() {
 
   const devolverPrestamo = async (prestamoId) => {
     setMensaje('');
-    const res = await fetch("${API_URL}/api/v1/prestamos/${prestamoId}", {
+    const res = await fetch(`${API_URL}/api/v1/prestamos/${prestamoId}`, {
       method: 'PATCH',
     });
     const data = await res.json();
 
     if (!res.ok) {
-      setMensaje("Error: ${data.msg || data.error}");
+      setMensaje(`Error: ${data.msg || data.error}`);
     } else {
       setMensaje("Ítem devuelto y stock repuesto");
       cargarDatos();
@@ -87,61 +87,73 @@ export default function CatalogoPrestamosPage() {
   });
 
   return (
-    <div>
-      <h1>Servicio de Préstamos</h1>
-      <p>
-        Usuario activo: <strong>{user ? `${user.nombre} (${user.rol})` : 'Juana (Cliente)'}</strong>
-      </p>
+    <div className="catalog-page">
+      <div className="catalog-heading">
+        <div>
+          <h1>Servicio de Préstamos</h1>
+          <p>Catálogo de libros y juegos de mesa disponibles.</p>
+        </div>
+        <span className="user-badge">
+          Usuario activo: <strong>{user ? `${user.nombre} (${user.rol})` : 'Juana (Cliente)'}</strong>
+        </span>
+      </div>
 
       {mensaje && (
-        <div style={{ padding: '0.75rem', marginBottom: '1rem', background: '#2d3748', color: '#fff', borderRadius: '6px' }}>
+        <div className="message-banner">
           {mensaje}
         </div>
       )}
 
-      <h2>Mis Préstamos Activos ({misPrestamos.length}/3)</h2>
-      {misPrestamos.length === 0 ? (
-        <p style={{ color: '#888' }}>No tenés préstamos activos en este momento.</p>
-      ) : (
-        <div style={{ display: 'grid', gap: '0.75rem', marginBottom: '2rem' }}>
-          {misPrestamos.map((p) => (
-            <div key={p.id} style={{ border: '1px solid #4a5568', padding: '1rem', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <strong>{p.item?.titulo}</strong>
-                <div style={{ fontSize: '0.9rem', color: '#64748b' }}>
-                  Vence: {new Date(p.fechaLimite).toLocaleDateString()}
-                </div>
-              </div>
-              <button onClick={() => devolverPrestamo(p.id)}>
-                Devolver
-              </button>
-            </div>
-          ))}
+      <section className="catalog-section">
+        <div className="section-heading">
+          <h2>Mis Préstamos Activos</h2>
+          <span className="section-count">{misPrestamos.length}/3</span>
         </div>
-      )}
+        {misPrestamos.length === 0 ? (
+          <p className="empty-state">No tenés préstamos activos en este momento.</p>
+        ) : (
+          <div className="loan-list">
+            {misPrestamos.map((p) => (
+              <div key={p.id} className="loan-card">
+                <div>
+                  <strong>{p.item?.titulo}</strong>
+                  <div className="loan-due">
+                    Vence: {new Date(p.fechaLimite).toLocaleDateString()}
+                  </div>
+                </div>
+                <button onClick={() => devolverPrestamo(p.id)}>
+                  Devolver
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
-      <h2>Catálogo Disponible ({catalogoFiltrado.length})</h2>
+      <section className="catalog-section">
+        <div className="section-heading">
+          <h2>Catálogo Disponible</h2>
+          <span className="section-count">{catalogoFiltrado.length} ítems</span>
+        </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.25rem', alignItems: 'center' }}>
+      <div className="catalog-toolbar">
         <input
           type="text"
           placeholder="Buscar por título o descripción..."
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-          style={{ padding: '0.5rem', borderRadius: '6px', border: '1px solid #ccc', flex: '1', minWidth: '200px' }}
         />
 
         <select
           value={filtroTipo}
           onChange={(e) => setFiltroTipo(e.target.value)}
-          style={{ padding: '0.5rem', borderRadius: '6px', border: '1px solid #ccc' }}
         >
           <option value="todos">Todos los tipos</option>
           <option value="libro">Libros (15 días)</option>
           <option value="juego">Juegos de Mesa (5 días)</option>
         </select>
 
-        <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}>
+        <label className="availability-filter">
           <input
             type="checkbox"
             checked={soloDisponibles}
@@ -152,19 +164,19 @@ export default function CatalogoPrestamosPage() {
       </div>
 
       {catalogoFiltrado.length === 0 ? (
-        <p style={{ color: '#888' }}>No se encontraron ítems con esos filtros.</p>
+        <p className="empty-state">No se encontraron ítems con esos filtros.</p>
       ) : (
-        <div style={{ display: 'grid', gap: '1rem' }}>
+        <div className="catalog-grid">
           {catalogoFiltrado.map((item) => (
-            <div key={item.id} style={{ border: '1px solid #ccc', padding: '1rem', borderRadius: '8px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ margin: 0 }}>{item.titulo}</h3>
-                <span style={{ fontSize: '0.85rem', padding: '0.2rem 0.6rem', borderRadius: '12px', background: '#e2e8f0', color: '#1a202c' }}>
+            <div key={item.id} className="item-card">
+              <div className="item-card-header">
+                <h3>{item.titulo}</h3>
+                <span className="item-category">
                   {item.diasPrestamo === 15 || item.tipo === 'libro' ? 'Libro · 15 días' : 'Juego de Mesa · 5 días'}
                 </span>
               </div>
-              <p>{item.descripcion}</p>
-              <p>
+              <p className="item-description">{item.descripcion}</p>
+              <p className="item-meta">
                 Stock disponible: <strong>{item.stock}</strong>
                 {item.edadRecomendada ? ` | Edad recomendada: +${item.edadRecomendada} años` : ''}
               </p>
@@ -175,6 +187,7 @@ export default function CatalogoPrestamosPage() {
           ))}
         </div>
       )}
+      </section>
     </div>
   );
 }
