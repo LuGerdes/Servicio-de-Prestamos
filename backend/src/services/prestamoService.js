@@ -25,7 +25,8 @@ class prestamoService {
     if (usuario.esAdmin()) {
       throw new Error('Los administradores no pueden retirar préstamos a su nombre.');
     }
-    // 1. Evitar que el cliente pida dos ejemplares activos del mismo ítem
+
+    // 1. Evitar que el cliente repita un ítem que ya tiene activo
     const yaTieneEsteItem = this.prestamos.some(
       (p) => p.usuario.id === usuario.id && p.item.id === item.id && p.estado === 'activo'
     );
@@ -41,9 +42,13 @@ class prestamoService {
     if (activosDelUsuario.length >= LIMITE_PRESTAMOS_ACTIVOS) {
       throw new Error(`Alcanzaste el límite máximo de ${LIMITE_PRESTAMOS_ACTIVOS} préstamos activos en simultáneo.`);
     }
-    item.descontarStock();
 
-    // Crea el registro del préstamo (aplica polimórficamente los días del ítem)
+    if (!item || !item.hayDisponibilidad()) {
+      const nombreItem = item ? `"${item.titulo}"` : 'solicitado';
+      throw new Error(`No hay stock disponible del ítem ${nombreItem}.`);
+    }
+
+    item.descontarStock();
     const nuevoPrestamo = new Prestamo(this.siguienteId++, usuario, item);
     this.prestamos.push(nuevoPrestamo);
 

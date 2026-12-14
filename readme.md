@@ -62,7 +62,6 @@ npm --version
 
 ## Instalación
 
-Desde la carpeta raíz del proyecto:
 
 ```bash
 npm install
