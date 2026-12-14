@@ -60,42 +60,79 @@ node --version
 npm --version
 ```
 
-## Instalación
+## Instalación y ejecución
 
+### Requisitos previos
+
+- Git
+- Node.js (versión LTS compatible con Vite 8) y npm
+
+Comprueba que estén instalados:
+
+```bash
+git --version
+node --version
+npm --version
+```
+
+### 1. Clonar el repositorio
+
+```bash
+git clone https://github.com/LuGerdes/Servicio-de-Prestamos.git
+cd Servicio-de-Prestamos
+```
+
+### 2. Crear el archivo de entorno del backend
+
+Crea un archivo llamado `.env` en la raíz del proyecto, junto a `package.json`, con esta configuración:
+
+```env
+PORT=3000
+NODE_ENV=development
+```
+
+`PORT` es opcional; si no se define, la API usa el puerto `3000`. El archivo `.env` no debe subirse al repositorio.
+
+El frontend ya usa `http://localhost:3000` por defecto. Si necesitas configurar otra URL para la API, crea `frontend/.env.local` con:
+
+```env
+VITE_API_URL=http://localhost:3000
+```
+
+### 3. Instalar las dependencias
+
+Desde la raíz del proyecto, instala primero las dependencias del backend y las herramientas de desarrollo:
 
 ```bash
 npm install
+```
+
+Instala después las dependencias del frontend:
+
+```bash
 cd frontend
 npm install
 cd ..
 ```
 
-## Ejecución
+### 4. Iniciar el proyecto
 
-### Backend
+Abre una terminal en la raíz del proyecto e inicia el backend:
 
 ```bash
 npm start
 ```
 
-La API queda disponible en `http://localhost:3000`. También puedes cambiar el puerto mediante la variable `PORT`.
+La API quedará disponible en `http://localhost:3000` (o en el puerto definido en `.env`).
 
-### Frontend
-
-En una segunda terminal:
+Abre una segunda terminal en la raíz del proyecto para iniciar el frontend:
 
 ```bash
 cd frontend
 npm run dev
 ```
 
-Vite mostrará la dirección local de la interfaz, normalmente `http://localhost:5173`.
-
-El frontend utiliza por defecto `http://localhost:3000`. Para indicar otra URL, crea `frontend/.env.local` con:
-
-```env
-VITE_API_URL=http://localhost:3000
-```
+Vite mostrará la dirección local de la interfaz, normalmente `http://localhost:5173`. Mantén ambas terminales abiertas mientras uses la aplicación.
 
 ## Datos iniciales
 
