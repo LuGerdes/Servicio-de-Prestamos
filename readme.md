@@ -138,8 +138,8 @@ Vite mostrará la dirección local de la interfaz, normalmente `http://localhost
 
 Al iniciar el backend se cargan estos datos:
 
-- Usuario administrador: ID `1`, nombre `Admin General`.
-- Usuario cliente: ID `2`, nombre `Juana`.
+- Usuario administrador: ID `1`, nombre `Felipe Admin`.
+- Usuario cliente: ID `2`, nombre `Juana Cliente`.
 - 9 ítems de demostración: IDs `101` a `109`.
 - Ejemplos sin stock: el ítem `109`, `Harry Potter y la Piedra Filosofal`.
 
